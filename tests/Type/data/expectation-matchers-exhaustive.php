@@ -180,7 +180,7 @@ function testEachExpectation(): void
 
 function testJsonExpectation(): void
 {
-    assertType('Pest\Expectation<array<int|string, mixed>|bool>', expect('{"a":1}')->json());
+    assertType('Pest\Expectation<array{a: 1}>', expect('{"a":1}')->json());
 }
 
 function testTerminalMatchers(): void
