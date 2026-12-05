@@ -83,7 +83,19 @@ final readonly class PestTestRegistrationDiscoverer
                 continue;
             }
 
-            if ($statement instanceof Nop || $statement instanceof Declare_ || $statement instanceof Use_ || $statement instanceof GroupUse) {
+            if ($statement instanceof Nop) {
+                continue;
+            }
+
+            if ($statement instanceof Declare_) {
+                continue;
+            }
+
+            if ($statement instanceof Use_) {
+                continue;
+            }
+
+            if ($statement instanceof GroupUse) {
                 continue;
             }
 

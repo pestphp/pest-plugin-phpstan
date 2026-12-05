@@ -37,7 +37,11 @@ final class DuplicateTestDescriptionRule implements Rule
         $seen = [];
 
         foreach ($this->registrationDiscoverer->discoverNodes($node->getNodes(), $scope->getFile())->registrations as $registration) {
-            if ($registration->certainty !== PestTestRegistrationCertainty::Known || $registration->name === null) {
+            if ($registration->certainty !== PestTestRegistrationCertainty::Known) {
+                continue;
+            }
+
+            if ($registration->name === null) {
                 continue;
             }
 

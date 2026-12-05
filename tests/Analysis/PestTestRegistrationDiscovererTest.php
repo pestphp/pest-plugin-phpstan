@@ -103,7 +103,7 @@ it('matches descriptions produced by Pest runtime registration', function (): vo
     $process->mustRun();
 
     $runtimeNames = array_values(array_filter(array_map(
-        static fn (string $line): string => mb_trim(mb_substr($line, (int) mb_strrpos($line, '::') + 2)),
+        static fn (string $line): string => mb_rtrim(mb_trim(mb_substr($line, (int) mb_strrpos($line, '::') + 2)), '.'),
         array_filter(explode(PHP_EOL, $process->getOutput()), static fn (string $line): bool => str_contains($line, '::')),
     )));
     $staticNames = array_map(static fn (PestTestRegistration $registration): string => Str::evaluable((string) $registration->name), $knownRegistrations);
