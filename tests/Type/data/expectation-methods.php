@@ -241,10 +241,10 @@ function testWhenMethod(): void
 
 function testToBeListNarrows(): void
 {
-    /** @var array<mixed>|string $value */
-    $value = [1, 2, 3];
+    /** @var array<int, string>|string $value */
+    $value = ['a', 'b', 'c'];
     $result = expect($value)->toBeList();
-    assertType('Pest\Expectation<list>', $result);
+    assertType('Pest\Expectation<list<string>>', $result);
 }
 
 interface NamedEntity {}
