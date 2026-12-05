@@ -10,6 +10,8 @@ final class PestDiagnosticIdentifiers
 
     public const string DATASET_NOT_FOUND = 'pest.dataset.notFound';
 
+    public const string DATASET_DUPLICATE_DEFINITION = 'pest.dataset.duplicateDefinition';
+
     public const string GROUP_INVALID_NAME = 'pest.group.invalidName';
 
     public const string TEST_STATIC_CLOSURE = 'pest.test.staticClosure';
