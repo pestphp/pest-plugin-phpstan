@@ -8,10 +8,12 @@ use Pest\PHPStan\Rules\StaticTestClosureRule;
 use Tests\RuleTestCase;
 
 beforeAll(function (): void {
-    RuleTestCase::$rule = new StaticTestClosureRule;
+    require_once __DIR__.'/data/static-test-closure-local-functions.php';
+
     RuleTestCase::$additionalConfigFiles = [
         __DIR__.'/../extension.neon',
     ];
+    RuleTestCase::$rule = RuleTestCase::resolveRule(StaticTestClosureRule::class);
 });
 
 test('static closures are reported', function (): void {
@@ -96,6 +98,21 @@ test('static closures are reported across every pest function', function (): voi
         [
             'Test closure passed to it() must not be static. Remove the `static` keyword.',
             29,
+        ],
+    ]);
+});
+
+test('only closures passed to Pest functions are reported', function (): void {
+    $this->analyse([
+        __DIR__.'/data/static-test-closure-function-resolution.php',
+    ], [
+        [
+            'Test closure passed to test() must not be static. Remove the `static` keyword.',
+            8,
+        ],
+        [
+            'Test closure passed to test() must not be static. Remove the `static` keyword.',
+            18,
         ],
     ]);
 });
