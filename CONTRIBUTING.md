@@ -45,3 +45,10 @@ Unit tests:
 ```bash
 composer test:unit
 ```
+
+If you run checks in several worktrees at the same time, give each run its own
+temporary directory so the PHPStan result caches do not collide:
+
+```bash
+TMPDIR="$(mktemp -d)" composer test
+```
