@@ -8,9 +8,11 @@ use Pest\PHPStan\Diagnostics\PestDiagnosticIdentifiers;
 use Pest\PHPStan\PestFunctionDetector;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Namespace_;
 use PHPStan\Analyser\Scope;
@@ -37,7 +39,8 @@ final class DuplicateTestDescriptionRule implements Rule
         $errors = [];
         $seen = [];
 
-        foreach ($this->topLevelTestCalls($node->getNodes()) as $call) {
+        foreach ($this->testCalls($node->getNodes()) as $test) {
+            $call = $test['call'];
             $description = PestFunctionDetector::extractDescription($call);
             if ($description === null) {
                 continue;
@@ -45,6 +48,10 @@ final class DuplicateTestDescriptionRule implements Rule
 
             if ($call->name instanceof Name && $call->name->toString() === 'it') {
                 $description = 'it '.$description;
+            }
+
+            if ($test['describeDescriptions'] !== []) {
+                $description = '`'.implode('` → `', $test['describeDescriptions']).'` → '.$description;
             }
 
             if (isset($seen[$description])) {
@@ -66,15 +73,16 @@ final class DuplicateTestDescriptionRule implements Rule
 
     /**
      * @param  Node[]  $nodes
-     * @return list<FuncCall>
+     * @param  list<string>  $describeDescriptions
+     * @return list<array{call: FuncCall, describeDescriptions: list<string>}>
      */
-    private function topLevelTestCalls(array $nodes): array
+    private function testCalls(array $nodes, array $describeDescriptions = []): array
     {
         $calls = [];
 
         foreach ($nodes as $node) {
             if ($node instanceof Namespace_) {
-                array_push($calls, ...$this->topLevelTestCalls($node->stmts));
+                array_push($calls, ...$this->testCalls($node->stmts, $describeDescriptions));
 
                 continue;
             }
@@ -84,12 +92,41 @@ final class DuplicateTestDescriptionRule implements Rule
             }
 
             $call = $this->rootFuncCall($node->expr);
-            if ($call instanceof FuncCall && PestFunctionDetector::isTestFunction($call)) {
-                $calls[] = $call;
+            if (! $call instanceof FuncCall) {
+                continue;
+            }
+
+            if (PestFunctionDetector::isDescribeFunction($call)) {
+                $description = $this->describeDescription($call);
+                $closure = PestFunctionDetector::extractClosure($call);
+                if ($description === null || ! $closure instanceof Closure) {
+                    continue;
+                }
+
+                array_push($calls, ...$this->testCalls($closure->stmts, [...$describeDescriptions, $description]));
+
+                continue;
+            }
+
+            if (PestFunctionDetector::isTestFunction($call)) {
+                $calls[] = [
+                    'call' => $call,
+                    'describeDescriptions' => $describeDescriptions,
+                ];
             }
         }
 
         return $calls;
+    }
+
+    private function describeDescription(FuncCall $call): ?string
+    {
+        $argument = $call->getArgs()[0] ?? null;
+        if ($argument === null || ! $argument->value instanceof String_) {
+            return null;
+        }
+
+        return $argument->value->value;
     }
 
     private function rootFuncCall(Expr $expr): ?FuncCall
