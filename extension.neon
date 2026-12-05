@@ -154,6 +154,7 @@ rules:
     - Pest\PHPStan\Rules\DisallowedCallInDescribeRule
     - Pest\PHPStan\Rules\StaticTestClosureRule
     - Pest\PHPStan\Rules\RepeatWithInvalidValueRule
+    - Pest\PHPStan\Rules\FlakyWithInvalidValueRule
     - Pest\PHPStan\Rules\DuplicateTestDescriptionRule
     - Pest\PHPStan\Rules\ImpossibleExpectationRule
     - Pest\PHPStan\Rules\RedundantExpectationRule
