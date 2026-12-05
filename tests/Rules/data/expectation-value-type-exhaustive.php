@@ -34,7 +34,7 @@ it('toBeAlpha requires string', function (): void {
     expect(1)->toBeAlpha();
 });
 
-it('toBeDigits requires string', function (): void {
+it('toBeDigits accepts integers', function (): void {
     expect(1)->toBeDigits();
 });
 
