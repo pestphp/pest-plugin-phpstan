@@ -109,3 +109,9 @@ test('exhaustive hook property types', function (string $assertType, string $fil
 })->with(function (): Iterator {
     yield from TestCase::gatherAssertTypes(__DIR__.'/data/test-hook-properties-exhaustive.php');
 });
+
+test('it infers strict membership in positive literal lists', function (string $file, mixed ...$args): void {
+    $this->assertFileAsserts($file, ...$args);
+})->with(function (): iterable {
+    yield from TestCase::gatherAssertTypes(__DIR__.'/data/expectation-membership.php');
+});
