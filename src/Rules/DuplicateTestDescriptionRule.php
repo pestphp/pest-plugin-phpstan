@@ -92,7 +92,7 @@ final class DuplicateTestDescriptionRule implements Rule
             }
 
             $call = $this->rootFuncCall($node->expr);
-            if (! $call instanceof FuncCall) {
+            if (! $call instanceof FuncCall || $call->isFirstClassCallable()) {
                 continue;
             }
 

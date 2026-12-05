@@ -21,3 +21,6 @@ describe('outer', function (): void {
 describe('other outer', function (): void {
     it('duplicated', function (): void {});
 });
+
+$describe = describe(...);
+$test = test(...);
