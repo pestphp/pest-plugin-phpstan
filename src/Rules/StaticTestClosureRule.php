@@ -8,7 +8,9 @@ use Pest\PHPStan\Diagnostics\PestDiagnosticIdentifiers;
 use Pest\PHPStan\PestFunctionDetector;
 use PhpParser\Node;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Name;
 use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
@@ -18,6 +20,10 @@ use PHPStan\Rules\RuleErrorBuilder;
  */
 final class StaticTestClosureRule implements Rule
 {
+    public function __construct(
+        private readonly ReflectionProvider $reflectionProvider,
+    ) {}
+
     public function getNodeType(): string
     {
         return FuncCall::class;
@@ -28,8 +34,12 @@ final class StaticTestClosureRule implements Rule
      */
     public function processNode(Node $node, Scope $scope): array
     {
+        if (! $node->name instanceof Name) {
+            return [];
+        }
+
         $name = PestFunctionDetector::getFunctionName($node);
-        if ($name === null) {
+        if ($name === null || $this->reflectionProvider->resolveFunctionName($node->name, $scope) !== $name) {
             return [];
         }
 
