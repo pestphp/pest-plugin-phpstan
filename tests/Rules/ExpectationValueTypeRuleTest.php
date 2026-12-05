@@ -363,3 +363,65 @@ test('every matcher value requirement is enforced without false positives', func
         ],
     ]);
 });
+
+test('Pest 5 format and key case matchers validate their subjects', function (): void {
+    $this->analyse([
+        __DIR__.'/data/expectation-format-and-case-key-matchers.php',
+    ], [
+        [
+            'Calling toBeUlid() on Expectation<int>; matcher requires string.',
+            5,
+            'Pass a string value to expect() before calling toBeUlid().',
+        ],
+        [
+            'Calling toBeIpAddress() on Expectation<int>; matcher requires string.',
+            6,
+            'Pass a string value to expect() before calling toBeIpAddress().',
+        ],
+        [
+            'Calling toBeMacAddress() on Expectation<int>; matcher requires string.',
+            7,
+            'Pass a string value to expect() before calling toBeMacAddress().',
+        ],
+        [
+            'Calling toBeHostname() on Expectation<int>; matcher requires string.',
+            8,
+            'Pass a string value to expect() before calling toBeHostname().',
+        ],
+        [
+            'Calling toBeDomain() on Expectation<int>; matcher requires string.',
+            9,
+            'Pass a string value to expect() before calling toBeDomain().',
+        ],
+        [
+            'Calling toBeBase64() on Expectation<int>; matcher requires string.',
+            10,
+            'Pass a string value to expect() before calling toBeBase64().',
+        ],
+        [
+            'Calling toBeHexadecimal() on Expectation<int>; matcher requires string.',
+            11,
+            'Pass a string value to expect() before calling toBeHexadecimal().',
+        ],
+        [
+            'Calling toHaveSnakeCaseKeys() on Expectation<int>; matcher requires iterable.',
+            12,
+            'Pass an iterable value to expect() before calling toHaveSnakeCaseKeys().',
+        ],
+        [
+            'Calling toHaveKebabCaseKeys() on Expectation<int>; matcher requires iterable.',
+            13,
+            'Pass an iterable value to expect() before calling toHaveKebabCaseKeys().',
+        ],
+        [
+            'Calling toHaveCamelCaseKeys() on Expectation<int>; matcher requires iterable.',
+            14,
+            'Pass an iterable value to expect() before calling toHaveCamelCaseKeys().',
+        ],
+        [
+            'Calling toHaveStudlyCaseKeys() on Expectation<int>; matcher requires iterable.',
+            15,
+            'Pass an iterable value to expect() before calling toHaveStudlyCaseKeys().',
+        ],
+    ]);
+});
