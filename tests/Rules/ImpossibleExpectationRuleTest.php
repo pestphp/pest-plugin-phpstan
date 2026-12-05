@@ -352,3 +352,20 @@ test('higher order method calls are supported in impossible expectation analysis
         ],
     ]);
 });
+
+test('instanceof diagnostics use the class argument independently of the message', function (): void {
+    $this->analyse([
+        __DIR__.'/data/impossible-expectation-instanceof-arguments.php',
+    ], [
+        [
+            'Calling toBeInstanceOf() on Expectation<stdClass>; assertion is impossible.',
+            6,
+            'The expectation value is stdClass, which can never satisfy toBeInstanceOf().',
+        ],
+        [
+            'Calling toBeInstanceOf() on Expectation<int>; assertion is impossible.',
+            9,
+            'The expectation value is int, which can never satisfy toBeInstanceOf().',
+        ],
+    ]);
+});
