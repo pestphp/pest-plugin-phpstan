@@ -8,6 +8,8 @@ final class PestDiagnosticIdentifiers
 {
     public const string TEST_DUPLICATE_DESCRIPTION = 'pest.test.duplicateDescription';
 
+    public const string DATASET_NOT_FOUND = 'pest.dataset.notFound';
+
     public const string GROUP_INVALID_NAME = 'pest.group.invalidName';
 
     public const string TEST_STATIC_CLOSURE = 'pest.test.staticClosure';
