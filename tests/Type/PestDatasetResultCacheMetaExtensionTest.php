@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+use Pest\PHPStan\Type\Pest\PestDatasetResultCacheMetaExtension;
+use Pest\PHPStan\Type\Pest\PestFileDiscoverer;
+
+test('dataset file changes additions and removals invalidate the result cache', function (): void {
+    $directory = sys_get_temp_dir().'/pest-dataset-cache-'.bin2hex(random_bytes(8));
+    mkdir($directory, 0700);
+    mkdir($directory.'/Datasets');
+    file_put_contents($directory.'/Pest.php', '<?php');
+    file_put_contents($directory.'/Datasets.php', "<?php dataset('first', [1]);");
+
+    try {
+        $initial = new PestDatasetResultCacheMetaExtension(new PestFileDiscoverer([], '', [$directory]))->getHash();
+        file_put_contents($directory.'/Datasets.php', "<?php dataset('second', [2]);");
+        $changed = new PestDatasetResultCacheMetaExtension(new PestFileDiscoverer([], '', [$directory]))->getHash();
+        file_put_contents($directory.'/Datasets/Added.php', "<?php dataset('third', [3]);");
+        $added = new PestDatasetResultCacheMetaExtension(new PestFileDiscoverer([], '', [$directory]))->getHash();
+        unlink($directory.'/Datasets/Added.php');
+        $removed = new PestDatasetResultCacheMetaExtension(new PestFileDiscoverer([], '', [$directory]))->getHash();
+
+        expect($changed)->not->toBe($initial)
+            ->and($added)->not->toBe($changed)
+            ->and($removed)->toBe($changed);
+    } finally {
+        $files = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
+        );
+
+        foreach ($files as $file) {
+            if ($file->isDir()) {
+                rmdir($file->getPathname());
+            } else {
+                unlink($file->getPathname());
+            }
+        }
+
+        rmdir($directory);
+    }
+});
