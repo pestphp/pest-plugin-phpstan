@@ -104,3 +104,9 @@ test('namespaced local functions are not treated as Pest registrations', functio
         ],
     ]);
 });
+
+test('conditional local functions do not create Pest duplicate diagnostics', function (): void {
+    $this->analyse([
+        __DIR__.'/../Fixtures/RegistrationModel/conditional-function-shadow.php',
+    ], []);
+});

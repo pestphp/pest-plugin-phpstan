@@ -20,6 +20,7 @@ use PhpParser\Node\Stmt\Namespace_;
 use PhpParser\Node\Stmt\Nop;
 use PhpParser\Node\Stmt\Use_;
 use PhpParser\Node\UseItem;
+use PhpParser\NodeFinder;
 
 final readonly class PestTestRegistrationDiscoverer
 {
@@ -278,10 +279,8 @@ final readonly class PestTestRegistrationDiscoverer
     {
         $names = [];
 
-        foreach ($statements as $statement) {
-            if ($statement instanceof Function_) {
-                $names[] = mb_strtolower($statement->name->toString());
-            }
+        foreach ((new NodeFinder)->findInstanceOf($statements, Function_::class) as $function) {
+            $names[] = mb_strtolower($function->name->toString());
         }
 
         return $names;

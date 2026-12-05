@@ -84,6 +84,22 @@ it('keeps namespaced global Pest calls known and local calls unknown', function 
         ->and($unknownRegistrations)->toHaveCount(3);
 });
 
+it('keeps calls unknown when a conditional function can shadow Pest', function (): void {
+    $filePath = __DIR__.'/../Fixtures/RegistrationModel/conditional-function-shadow.php';
+    $discoverer = new PestTestRegistrationDiscoverer(new PestFileDiscoverer([dirname($filePath)]));
+    $result = $discoverer->discover($filePath);
+
+    expect($result->completeness)->toBe(PestTestRegistrationCompleteness::Incomplete)
+        ->and(array_filter(
+            $result->registrations,
+            static fn (PestTestRegistration $registration): bool => $registration->certainty === PestTestRegistrationCertainty::Known,
+        ))->toBeEmpty()
+        ->and(array_filter(
+            $result->registrations,
+            static fn (PestTestRegistration $registration): bool => $registration->certainty === PestTestRegistrationCertainty::Unknown,
+        ))->toHaveCount(3);
+});
+
 it('matches descriptions produced by Pest runtime registration', function (): void {
     $filePath = __DIR__.'/../Fixtures/RegistrationModel/registered-tests.php';
     $discoverer = new PestTestRegistrationDiscoverer(new PestFileDiscoverer([dirname($filePath)]));
