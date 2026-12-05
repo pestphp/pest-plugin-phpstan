@@ -8,10 +8,10 @@ use Pest\PHPStan\Rules\DuplicateTestDescriptionRule;
 use Tests\RuleTestCase;
 
 beforeAll(function (): void {
-    RuleTestCase::$rule = new DuplicateTestDescriptionRule;
     RuleTestCase::$additionalConfigFiles = [
         __DIR__.'/../extension.neon',
     ];
+    RuleTestCase::$rule = RuleTestCase::resolveRule(DuplicateTestDescriptionRule::class);
 });
 
 test('duplicate descriptions are reported', function (): void {
@@ -81,4 +81,32 @@ test('duplicate descriptions are reported inside nested describe blocks', functi
             17,
         ],
     ]);
+});
+
+test('duplicate todo descriptions are reported', function (): void {
+    $this->analyse([
+        __DIR__.'/data/todo-duplicate-test-description.php',
+    ], [
+        [
+            "A test with the description 'planned behavior' already exists in this file.",
+            7,
+        ],
+    ]);
+});
+
+test('namespaced local functions are not treated as Pest registrations', function (): void {
+    $this->analyse([
+        __DIR__.'/data/namespaced-global-test-description.php',
+    ], [
+        [
+            "A test with the description 'global description' already exists in this file.",
+            13,
+        ],
+    ]);
+});
+
+test('conditional local functions do not create Pest duplicate diagnostics', function (): void {
+    $this->analyse([
+        __DIR__.'/../Fixtures/RegistrationModel/conditional-function-shadow.php',
+    ], []);
 });
