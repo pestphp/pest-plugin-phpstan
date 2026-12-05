@@ -10,6 +10,7 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Declare_;
@@ -52,7 +53,7 @@ final readonly class PestTestRegistrationDiscoverer
         $registrations = [];
         $isComplete = true;
 
-        $this->discoverStatements($statements, $filePath, [], false, $this->importedFunctionNames($statements), $this->declaredFunctionNames($statements), $registrations, $isComplete);
+        $this->discoverStatements($statements, $filePath, [], [], false, $this->importedFunctionNames($statements), $this->declaredFunctionNames($statements), $registrations, $isComplete);
 
         return new PestTestRegistrationDiscoveryResult(
             $registrations,
@@ -63,6 +64,7 @@ final readonly class PestTestRegistrationDiscoverer
     /**
      * @param  Node[]  $statements
      * @param  list<string>  $describePath
+     * @param  list<PestDatasetReference>  $inheritedDatasetReferences
      * @param  list<string>  $importedFunctionNames
      * @param  list<string>  $declaredFunctionNames
      * @param  list<PestTestRegistration>  $registrations
@@ -71,15 +73,18 @@ final readonly class PestTestRegistrationDiscoverer
         array $statements,
         string $filePath,
         array $describePath,
+        array $inheritedDatasetReferences,
         bool $inNamespace,
         array $importedFunctionNames,
         array $declaredFunctionNames,
         array &$registrations,
         bool &$isComplete,
     ): void {
+        $hookDatasetReferences = [];
+
         foreach ($statements as $statement) {
             if ($statement instanceof Namespace_) {
-                $this->discoverStatements($statement->stmts, $filePath, $describePath, $statement->name instanceof Name, $this->importedFunctionNames($statement->stmts), $this->declaredFunctionNames($statement->stmts), $registrations, $isComplete);
+                $this->discoverStatements($statement->stmts, $filePath, $describePath, [], $statement->name instanceof Name, $this->importedFunctionNames($statement->stmts), $this->declaredFunctionNames($statement->stmts), $registrations, $isComplete);
 
                 continue;
             }
@@ -133,6 +138,7 @@ final readonly class PestTestRegistrationDiscoverer
                     $closure->stmts,
                     $filePath,
                     [...$describePath, $description],
+                    [...$inheritedDatasetReferences, ...$hookDatasetReferences, ...$this->datasetReferences($statement->expr)],
                     $inNamespace,
                     $importedFunctionNames,
                     $declaredFunctionNames,
@@ -140,6 +146,16 @@ final readonly class PestTestRegistrationDiscoverer
                     $isComplete,
                 );
 
+                continue;
+            }
+
+            if ($functionName === 'beforeeach') {
+                array_push($hookDatasetReferences, ...$this->datasetReferences($statement->expr));
+
+                continue;
+            }
+
+            if (in_array($functionName, ['afterall', 'aftereach', 'beforeall', 'dataset', 'uses', 'pest'], true)) {
                 continue;
             }
 
@@ -165,6 +181,7 @@ final readonly class PestTestRegistrationDiscoverer
                 $this->fileDiscoverer->normalizePath($filePath),
                 $this->qualifyDescription($describePath, $description),
                 $call->getStartLine(),
+                [...$inheritedDatasetReferences, ...$hookDatasetReferences, ...$this->datasetReferences($statement->expr)],
             );
         }
     }
@@ -202,7 +219,31 @@ final readonly class PestTestRegistrationDiscoverer
             return null;
         }
 
-        return in_array($name, ['describe', 'it', 'test', 'todo'], true) ? $name : null;
+        return in_array($name, ['afterall', 'aftereach', 'beforeall', 'beforeeach', 'dataset', 'describe', 'it', 'pest', 'test', 'todo', 'uses'], true) ? $name : null;
+    }
+
+    /**
+     * @return list<PestDatasetReference>
+     */
+    private function datasetReferences(Expr $expression): array
+    {
+        $references = [];
+
+        while ($expression instanceof MethodCall) {
+            if ($expression->name instanceof Identifier && $expression->name->toString() === 'with') {
+                foreach ($expression->getArgs() as $argument) {
+                    if (! $argument->value instanceof String_) {
+                        continue;
+                    }
+
+                    $references[] = new PestDatasetReference($argument->value->value, $argument->value->getStartLine());
+                }
+            }
+
+            $expression = $expression->var;
+        }
+
+        return $references;
     }
 
     private function isPestLikeFunctionName(FuncCall $call): bool

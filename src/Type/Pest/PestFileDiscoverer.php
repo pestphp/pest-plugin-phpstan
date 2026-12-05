@@ -117,6 +117,138 @@ final class PestFileDiscoverer
         return array_any($this->discoverPestFiles(), fn (string $pestFile): bool => $this->normalizePath($pestFile) === $normalizedFile);
     }
 
+    public function discoverTestDirectory(string $testFilePath): ?string
+    {
+        $normalizedTestFile = $this->normalizePath($testFilePath);
+        $candidates = [];
+
+        foreach ($this->discoverPestFiles() as $pestFile) {
+            $directory = dirname($this->normalizePath($pestFile));
+
+            if ($this->containsFile($directory, $normalizedTestFile)) {
+                $candidates[] = $directory;
+            }
+        }
+
+        $configuredRoots = $this->configPaths ?? $this->scanPaths;
+
+        $matchingConfiguredRoots = [];
+
+        foreach ($configuredRoots as $configuredRoot) {
+            $realPath = realpath($configuredRoot);
+
+            if ($realPath === false) {
+                continue;
+            }
+
+            $directory = is_file($realPath) ? dirname($realPath) : $realPath;
+            $directory = $this->normalizePath($directory);
+
+            if ($this->containsFile($directory, $normalizedTestFile) && is_file($directory.DIRECTORY_SEPARATOR.'Pest.php')) {
+                $matchingConfiguredRoots[] = $directory;
+            }
+        }
+
+        $matchingConfiguredRoots = array_values(array_unique($matchingConfiguredRoots));
+
+        if (count($matchingConfiguredRoots) === 1) {
+            return $matchingConfiguredRoots[0];
+        }
+
+        $testDirectories = array_values(array_unique(array_filter(
+            $candidates,
+            static fn (string $directory): bool => basename($directory) === 'tests',
+        )));
+
+        if (count($testDirectories) === 1) {
+            return $testDirectories[0];
+        }
+
+        if ($this->configPaths === null && $this->rootDir !== '') {
+            $configuredRoots[] = $this->rootDir.DIRECTORY_SEPARATOR.'tests';
+        }
+
+        foreach ($configuredRoots as $configuredRoot) {
+            $realPath = realpath($configuredRoot);
+
+            if ($realPath === false) {
+                continue;
+            }
+
+            $directory = is_file($realPath) ? dirname($realPath) : $realPath;
+            $directory = $this->normalizePath($directory);
+
+            if (basename($directory) === 'tests' && $this->containsFile($directory, $normalizedTestFile)) {
+                $candidates[] = $directory;
+            }
+        }
+
+        $candidates = array_values(array_unique($candidates));
+
+        if (count($candidates) > 1) {
+            $shortestPathLength = min(array_map(strlen(...), $candidates));
+            $outermostCandidates = array_values(array_filter(
+                $candidates,
+                static fn (string $candidate): bool => mb_strlen($candidate) === $shortestPathLength,
+            ));
+
+            if (count($outermostCandidates) === 1 && basename($outermostCandidates[0]) !== basename($this->rootDir)) {
+                return $outermostCandidates[0];
+            }
+        }
+
+        return count($candidates) === 1 ? $candidates[0] : null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function discoverDatasetFiles(): array
+    {
+        $directories = array_map(
+            fn (string $pestFile): string => dirname($this->normalizePath($pestFile)),
+            $this->discoverPestFiles(),
+        );
+        $files = [];
+
+        foreach (array_values(array_unique($directories)) as $directory) {
+            $pestFile = $directory.DIRECTORY_SEPARATOR.'Pest.php';
+
+            if (is_file($pestFile)) {
+                $files[] = $this->normalizePath($pestFile);
+            }
+
+            try {
+                $iterator = new RecursiveIteratorIterator(
+                    new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+                    RecursiveIteratorIterator::LEAVES_ONLY,
+                    RecursiveIteratorIterator::CATCH_GET_CHILD,
+                );
+            } catch (UnexpectedValueException) {
+                continue;
+            }
+
+            /** @var SplFileInfo $file */
+            foreach ($iterator as $file) {
+                if (! $file->isFile() || $file->getExtension() !== 'php') {
+                    continue;
+                }
+
+                $filePath = $this->normalizePath($file->getPathname());
+                $relativePath = mb_ltrim(mb_substr($filePath, mb_strlen($this->normalizePath($directory))), '/');
+                $inDatasetsDirectory = in_array('Datasets', explode('/', dirname($relativePath)), true);
+
+                if (basename($filePath) === 'Datasets.php' || $inDatasetsDirectory) {
+                    $files[] = $filePath;
+                }
+            }
+        }
+
+        sort($files);
+
+        return array_values(array_unique($files));
+    }
+
     public function isMethodNamed(MethodCall $methodCall, string $name): bool
     {
         return $methodCall->name instanceof Identifier && $methodCall->name->toString() === $name;
@@ -185,6 +317,11 @@ final class PestFileDiscoverer
     {
         return is_file($directory.DIRECTORY_SEPARATOR.'composer.json')
             || is_dir($directory.DIRECTORY_SEPARATOR.'.git');
+    }
+
+    private function containsFile(string $directory, string $filePath): bool
+    {
+        return str_starts_with($filePath, mb_rtrim($directory, '/').'/');
     }
 
     /**
