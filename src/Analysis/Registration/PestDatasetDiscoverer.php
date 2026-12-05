@@ -62,19 +62,31 @@ final class PestDatasetDiscoverer
             array_push($definitions, ...$source['definitions']);
         }
 
+        usort($definitions, static function (PestDatasetDefinition $left, PestDatasetDefinition $right): int {
+            $leftIsPestConfig = basename($left->filePath) === 'Pest.php';
+            $rightIsPestConfig = basename($right->filePath) === 'Pest.php';
+
+            if ($leftIsPestConfig !== $rightIsPestConfig) {
+                return $leftIsPestConfig ? -1 : 1;
+            }
+
+            return [$left->filePath, $left->line] <=> [$right->filePath, $right->line];
+        });
+
         $seen = [];
+        $duplicateDefinitions = [];
 
         foreach ($definitions as $definition) {
             $key = $definition->scope.'>>'.$definition->name;
 
             if (isset($seen[$key])) {
-                $complete = false;
+                $duplicateDefinitions[] = $definition;
             }
 
             $seen[$key] = true;
         }
 
-        return new PestDatasetDiscoveryResult($definitions, $complete);
+        return new PestDatasetDiscoveryResult($definitions, $complete, $duplicateDefinitions);
     }
 
     /**
