@@ -36,6 +36,9 @@ services:
         class: Pest\PHPStan\Analysis\Expectation\ExpectationTypeNarrower
 
     -
+        class: Pest\PHPStan\Analysis\Expectation\ExpectationJsonTypeResolver
+
+    -
         class: Pest\PHPStan\Analysis\Expectation\ExpectationChainStateResolver
 
     -
@@ -62,6 +65,8 @@ services:
 
     -
         class: Pest\PHPStan\Type\Pest\ExpectationMethodReturnTypeExtension
+        arguments:
+            jsonTypeResolver: @Pest\PHPStan\Analysis\Expectation\ExpectationJsonTypeResolver
         tags:
             - phpstan.broker.dynamicMethodReturnTypeExtension
 
@@ -108,6 +113,8 @@ services:
 
     -
         class: Pest\PHPStan\Type\Pest\HigherOrderExpectationTypeExtension
+        arguments:
+            jsonTypeResolver: @Pest\PHPStan\Analysis\Expectation\ExpectationJsonTypeResolver
         tags:
             - phpstan.broker.expressionTypeResolverExtension
 

@@ -8,6 +8,7 @@ use Pest\Arch\Contracts\ArchExpectation;
 use Pest\Expectation;
 use Pest\Expectations\HigherOrderExpectation;
 use Pest\Expectations\OppositeExpectation;
+use Pest\PHPStan\Analysis\Expectation\ExpectationJsonTypeResolver;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
@@ -32,6 +33,7 @@ final class HigherOrderExpectationTypeExtension implements ExpressionTypeResolve
 
     public function __construct(
         private readonly ReflectionProvider $reflectionProvider,
+        private readonly ExpectationJsonTypeResolver $jsonTypeResolver,
     ) {}
 
     public function getType(Expr $expr, Scope $scope): ?Type
@@ -188,6 +190,16 @@ final class HigherOrderExpectationTypeExtension implements ExpressionTypeResolve
     {
         if ($methodName === 'and') {
             return $this->resolveHigherOrderAndCall($expr, $scope);
+        }
+
+        if ($methodName === 'json') {
+            $originalType = $varType->getTemplateType(HigherOrderExpectation::class, 'TOriginalValue');
+            $currentValueType = $varType->getTemplateType(HigherOrderExpectation::class, 'TValue');
+
+            return new GenericObjectType(HigherOrderExpectation::class, [
+                $originalType,
+                $this->jsonTypeResolver->resolve($currentValueType) ?? $this->jsonTypeResolver->decodedType(),
+            ]);
         }
 
         if ($this->isNativeHigherOrderExpectationMethod($methodName)) {
