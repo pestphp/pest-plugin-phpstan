@@ -22,6 +22,9 @@ services:
             configPaths: %pest.configPaths%
 
     -
+        class: Pest\PHPStan\Analysis\Registration\PestTestRegistrationDiscoverer
+
+    -
         class: Pest\PHPStan\Type\Pest\PestConfigReader
 
     -
