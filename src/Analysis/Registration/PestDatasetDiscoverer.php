@@ -107,7 +107,11 @@ final class PestDatasetDiscoverer
 
                 /** @var SplFileInfo $file */
                 foreach ($iterator as $file) {
-                    if (! $file->isFile() || $file->getExtension() !== 'php') {
+                    if (! $file->isFile()) {
+                        continue;
+                    }
+
+                    if ($file->getExtension() !== 'php') {
                         continue;
                     }
 
@@ -197,7 +201,27 @@ final class PestDatasetDiscoverer
                 continue;
             }
 
-            if ($statement instanceof Nop || $statement instanceof Declare_ || $statement instanceof Use_ || $statement instanceof GroupUse || $statement instanceof Function_ || $statement instanceof ClassLike) {
+            if ($statement instanceof Nop) {
+                continue;
+            }
+
+            if ($statement instanceof Declare_) {
+                continue;
+            }
+
+            if ($statement instanceof Use_) {
+                continue;
+            }
+
+            if ($statement instanceof GroupUse) {
+                continue;
+            }
+
+            if ($statement instanceof Function_) {
+                continue;
+            }
+
+            if ($statement instanceof ClassLike) {
                 continue;
             }
 

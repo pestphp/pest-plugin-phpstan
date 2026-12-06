@@ -239,7 +239,15 @@ final readonly class PestTestRegistrationDiscoverer
         while ($expression instanceof MethodCall) {
             if ($expression->name instanceof Identifier && $expression->name->toString() === 'with') {
                 foreach ($expression->args as $argument) {
-                    if (! $argument instanceof Arg || $argument->unpack || ! $argument->value instanceof String_) {
+                    if (! $argument instanceof Arg) {
+                        continue;
+                    }
+
+                    if ($argument->unpack) {
+                        continue;
+                    }
+
+                    if (! $argument->value instanceof String_) {
                         continue;
                     }
 
@@ -264,7 +272,15 @@ final readonly class PestTestRegistrationDiscoverer
         while ($expression instanceof MethodCall) {
             if ($expression->name instanceof Identifier && mb_strtolower($expression->name->toString()) === 'depends') {
                 foreach ($expression->args as $argument) {
-                    if (! $argument instanceof Arg || $argument->unpack || ! $argument->value instanceof String_) {
+                    if (! $argument instanceof Arg) {
+                        continue;
+                    }
+
+                    if ($argument->unpack) {
+                        continue;
+                    }
+
+                    if (! $argument->value instanceof String_) {
                         continue;
                     }
 
