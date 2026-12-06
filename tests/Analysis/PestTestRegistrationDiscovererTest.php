@@ -126,3 +126,15 @@ it('matches descriptions produced by Pest runtime registration', function (): vo
 
     expect($runtimeNames)->toBe($staticNames);
 });
+
+it('does not treat first-class callable references as registrations', function (): void {
+    $filePath = __DIR__.'/../Fixtures/RegistrationModel/callable-references.php';
+    $discoverer = new PestTestRegistrationDiscoverer(new PestFileDiscoverer([dirname($filePath)]));
+    $result = $discoverer->discover($filePath);
+
+    expect($result->completeness)->toBe(PestTestRegistrationCompleteness::Incomplete)
+        ->and(array_values(array_filter(
+            $result->registrations,
+            static fn (PestTestRegistration $registration): bool => $registration->certainty === PestTestRegistrationCertainty::Known,
+        )))->toHaveCount(1);
+});
