@@ -36,7 +36,7 @@ final class PestDatasetDiscoverer
     /** @var array<string, bool> */
     private array $directoryCompleteness = [];
 
-    /** @var array<string, array{definitions: list<PestDatasetDefinition>, complete: bool}> */
+    /** @var array<string, array<string, array{definitions: list<PestDatasetDefinition>, complete: bool}>> */
     private array $sourceCache = [];
 
     public function __construct(
@@ -156,14 +156,14 @@ final class PestDatasetDiscoverer
      */
     private function discoverSource(string $sourceFile, string $testDirectory): array
     {
-        if (isset($this->sourceCache[$sourceFile])) {
-            return $this->sourceCache[$sourceFile];
+        if (isset($this->sourceCache[$testDirectory][$sourceFile])) {
+            return $this->sourceCache[$testDirectory][$sourceFile];
         }
 
         $parsed = $this->fileDiscoverer->parseFile($sourceFile);
 
         if ($parsed === null) {
-            return $this->sourceCache[$sourceFile] = ['definitions' => [], 'complete' => false];
+            return $this->sourceCache[$testDirectory][$sourceFile] = ['definitions' => [], 'complete' => false];
         }
 
         [$statements] = $parsed;
@@ -172,7 +172,7 @@ final class PestDatasetDiscoverer
 
         $this->discoverStatements($statements, $sourceFile, $testDirectory, false, $definitions, $complete);
 
-        return $this->sourceCache[$sourceFile] = [
+        return $this->sourceCache[$testDirectory][$sourceFile] = [
             'definitions' => $definitions,
             'complete' => $complete,
         ];

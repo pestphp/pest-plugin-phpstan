@@ -284,7 +284,7 @@ final readonly class PestTestRegistrationDiscoverer
     private function hasDatasetProvider(Expr $expression): bool
     {
         while ($expression instanceof MethodCall) {
-            if ($expression->name instanceof Identifier && mb_strtolower($expression->name->toString()) === 'with') {
+            if ($expression->name instanceof Identifier && mb_strtolower($expression->name->toString()) === 'with' && ! $expression->isFirstClassCallable()) {
                 return true;
             }
 
