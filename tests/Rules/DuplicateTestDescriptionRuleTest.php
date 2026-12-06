@@ -63,3 +63,22 @@ test('duplicate descriptions are reported across chains and it prefixes', functi
         ],
     ]);
 });
+
+test('duplicate descriptions are reported inside nested describe blocks', function (): void {
+    $this->analyse([
+        __DIR__.'/data/nested-duplicate-test-description.php',
+    ], [
+        [
+            "A test with the description '`outer` → it duplicated' already exists in this file.",
+            8,
+        ],
+        [
+            "A test with the description '`outer` → it collides' already exists in this file.",
+            12,
+        ],
+        [
+            "A test with the description '`outer` → `inner` → nested duplicate' already exists in this file.",
+            17,
+        ],
+    ]);
+});
