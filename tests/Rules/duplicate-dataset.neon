@@ -1,0 +1,7 @@
+parameters:
+    pest:
+        configPaths:
+            - phpstan-fixtures/DuplicateDatasetDefinition/SameScope
+            - phpstan-fixtures/DuplicateDatasetDefinition/DifferentScopes
+            - phpstan-fixtures/DuplicateDatasetDefinition/ImportedFunction
+            - phpstan-fixtures/DuplicateDatasetDefinition/LocalFunction
