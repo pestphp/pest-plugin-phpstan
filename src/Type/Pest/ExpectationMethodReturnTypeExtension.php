@@ -6,6 +6,7 @@ namespace Pest\PHPStan\Type\Pest;
 
 use Pest\Expectation;
 use Pest\Mixins\Expectation as MixinsExpectation;
+use Pest\PHPStan\Analysis\Expectation\ExpectationJsonTypeResolver;
 use Pest\PHPStan\Analysis\Expectation\ExpectationMatcherRegistry;
 use Pest\PHPStan\Analysis\Expectation\ExpectationTypeNarrower;
 use PhpParser\Node\Expr\MethodCall;
@@ -20,6 +21,7 @@ final class ExpectationMethodReturnTypeExtension implements DynamicMethodReturnT
     public function __construct(
         private readonly ExpectationMatcherRegistry $matcherRegistry,
         private readonly ExpectationTypeNarrower $typeNarrower,
+        private readonly ExpectationJsonTypeResolver $jsonTypeResolver,
     ) {}
 
     public function getClass(): string
@@ -29,7 +31,8 @@ final class ExpectationMethodReturnTypeExtension implements DynamicMethodReturnT
 
     public function isMethodSupported(MethodReflection $methodReflection): bool
     {
-        return $methodReflection->getDeclaringClass()->getName() === MixinsExpectation::class;
+        return $methodReflection->getDeclaringClass()->getName() === MixinsExpectation::class
+            || ($methodReflection->getName() === 'json' && $methodReflection->getDeclaringClass()->getName() === Expectation::class);
     }
 
     public function getTypeFromMethodCall(
@@ -41,6 +44,13 @@ final class ExpectationMethodReturnTypeExtension implements DynamicMethodReturnT
 
         $valueType = $scope->getType($methodCall->var)
             ->getTemplateType(Expectation::class, 'TValue');
+
+        if ($methodName === 'json') {
+            return new GenericObjectType(
+                Expectation::class,
+                [$this->jsonTypeResolver->resolve($valueType) ?? $this->jsonTypeResolver->decodedType()],
+            );
+        }
 
         $assertedType = $this->matcherRegistry->assertedTypeFor($methodName, $methodCall, $scope);
         if ($assertedType instanceof Type) {

@@ -14,6 +14,18 @@ beforeAll(function (): void {
     RuleTestCase::$rule = RuleTestCase::resolveRule(ImpossibleExpectationRule::class);
 });
 
+test('method and property negation are not analyzed as positive assertions', function (): void {
+    $this->analyse([
+        __DIR__.'/data/expectation-negation.php',
+    ], [
+        [
+            'Calling toBeInt() on Expectation<string>; assertion is impossible.',
+            12,
+            'The expectation value is string, which can never satisfy toBeInt().',
+        ],
+    ]);
+});
+
 test('impossible expectations are reported', function (): void {
     $this->analyse([
         __DIR__.'/data/impossible-expectation.php',

@@ -68,7 +68,22 @@ function testEachMethod(): void
 function testJsonMethod(): void
 {
     $result = expect('{"key": "value"}')->json();
-    assertType('Pest\Expectation<array<int|string, mixed>|bool>', $result);
+    assertType("Pest\\Expectation<array{key: 'value'}>", $result);
+
+    assertType('Pest\\Expectation<array{1, \'two\'}>', expect('[1,"two"]')->json());
+    assertType('Pest\\Expectation<12>', expect('12')->json());
+    assertType('Pest\\Expectation<true>', expect('true')->json());
+    assertType('Pest\\Expectation<null>', expect('null')->json());
+    assertType('Pest\\Expectation<\'value\'>', expect('"value"')->json());
+
+    /** @var '{"key":"value"}'|numeric-string $jsonUnion */
+    $jsonUnion = random_int(0, 1) === 0 ? '{"key":"value"}' : '12';
+    assertType('Pest\\Expectation<array<int|string, mixed>|bool|float|int|string|null>', expect($jsonUnion)->json());
+
+    /** @var string $json */
+    $json = getenv('JSON') ?: '';
+    assertType('Pest\\Expectation<array<int|string, mixed>|bool|float|int|string|null>', expect($json)->json());
+    assertType('Pest\\Expectation<array<int|string, mixed>|bool|float|int|string|null>', expect('not-json')->json());
 }
 
 function testDumpMethod(): void
@@ -340,7 +355,7 @@ function testMultilineJsonChainPropagation(): void
         ->toBeArray()
         ->toHaveCount(1);
 
-    assertType('Pest\Expectation<array<int|string, mixed>>', $result);
+    assertType('Pest\Expectation<array{users: array{1, 2}}>', $result);
 }
 
 function testChainedSemanticAssertionsStayDeterministic(): void
