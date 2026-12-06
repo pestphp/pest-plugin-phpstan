@@ -20,7 +20,7 @@ final class ExpectationChainStateResolver
 
     private readonly ExpectationTypeNarrower $typeNarrower;
 
-    /** @var WeakMap<MethodCall, ExpectationChainState|null> */
+    /** @var WeakMap<MethodCall, WeakMap<Scope, ExpectationChainState|null>> */
     private readonly WeakMap $stateCache;
 
     public function __construct(
@@ -30,7 +30,7 @@ final class ExpectationChainStateResolver
         $this->matcherRegistry = $matcherRegistry ?? new ExpectationMatcherRegistry;
         $this->typeNarrower = $typeNarrower ?? new ExpectationTypeNarrower;
 
-        /** @var WeakMap<MethodCall, ExpectationChainState|null> $stateCache */
+        /** @var WeakMap<MethodCall, WeakMap<Scope, ExpectationChainState|null>> $stateCache */
         $stateCache = new WeakMap;
 
         $this->stateCache = $stateCache;
@@ -38,11 +38,18 @@ final class ExpectationChainStateResolver
 
     public function resolve(MethodCall $methodCall, Scope $scope): ?ExpectationChainState
     {
-        if ($this->stateCache->offsetExists($methodCall)) {
-            return $this->stateCache[$methodCall];
+        if (! $this->stateCache->offsetExists($methodCall)) {
+            /** @var WeakMap<Scope, ExpectationChainState|null> $scopeCache */
+            $scopeCache = new WeakMap;
+            $this->stateCache[$methodCall] = $scopeCache;
         }
 
-        return $this->stateCache[$methodCall] = $this->resolveState($methodCall, $scope);
+        $scopeCache = $this->stateCache[$methodCall];
+        if ($scopeCache->offsetExists($scope)) {
+            return $scopeCache[$scope];
+        }
+
+        return $scopeCache[$scope] = $this->resolveState($methodCall, $scope);
     }
 
     private function resolveState(MethodCall $methodCall, Scope $scope): ?ExpectationChainState
