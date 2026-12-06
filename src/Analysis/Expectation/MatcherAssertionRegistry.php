@@ -148,13 +148,24 @@ final class MatcherAssertionRegistry
 
     private function resolveToBeInstanceOf(MethodCall $methodCall, Scope $scope): Type
     {
-        $args = $methodCall->getArgs();
+        $classArgument = null;
+        foreach ($methodCall->getArgs() as $index => $argument) {
+            if ($argument->unpack) {
+                continue;
+            }
 
-        if ($args === []) {
+            if ($argument->name?->toString() === 'class' || ($index === 0 && $argument->name === null)) {
+                $classArgument = $argument;
+
+                break;
+            }
+        }
+
+        if ($classArgument === null) {
             return new ObjectWithoutClassType;
         }
 
-        $classType = $scope->getType($args[0]->value);
+        $classType = $scope->getType($classArgument->value);
         $classNames = $classType->getConstantStrings();
 
         if ($classNames !== []) {
