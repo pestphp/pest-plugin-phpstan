@@ -35,3 +35,13 @@ it('matches dependency method names produced by Pest runtime evaluation', functi
     expect($reference->name)->toBe('`billing` → stores receipt')
         ->and($factory->buildForEvaluation())->toContain($runtimeAttribute);
 });
+
+it('does not interpret callable references as dataset or dependency arguments', function (): void {
+    $filePath = __DIR__.'/../Fixtures/DatasetResolution/CallableReferences/TestFixture.php';
+    $discoverer = new PestTestRegistrationDiscoverer(new PestFileDiscoverer([dirname($filePath)]));
+    $result = $discoverer->discover($filePath);
+
+    expect($result->registrations)->toHaveCount(3)
+        ->and($result->registrations[1]->datasetReferences)->toBe([])
+        ->and($result->registrations[2]->dependencyReferences)->toBe([]);
+});

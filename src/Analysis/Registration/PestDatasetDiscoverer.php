@@ -208,6 +208,12 @@ final class PestDatasetDiscoverer
             }
 
             $call = $this->rootFunctionCall($statement->expr);
+            if ($call instanceof FuncCall && $call->isFirstClassCallable()) {
+                $complete = false;
+
+                continue;
+            }
+
             $functionName = $call instanceof FuncCall ? $this->functionName($call, $inNamespace) : null;
 
             if ($functionName === 'dataset') {

@@ -45,3 +45,13 @@ test('matches Pest runtime scope resolution for root and nested datasets', funct
             $testDirectory.'/Feature',
         ]);
 });
+
+test('does not discover datasets from first-class callable references', function (): void {
+    $testDirectory = dirname(__DIR__, 2).'/tests/Fixtures/DatasetResolution/CallableReferences';
+    $testFile = $testDirectory.'/TestFixture.php';
+    $discoverer = new PestDatasetDiscoverer(new PestFileDiscoverer([$testDirectory], '', [$testDirectory]));
+    $result = $discoverer->discover($testFile);
+
+    expect($result->complete)->toBeFalse()
+        ->and(array_map(static fn (PestDatasetDefinition $definition): string => $definition->name, $result->definitions))->toBe(['known']);
+});

@@ -6,6 +6,7 @@ namespace Pest\PHPStan\Analysis\Registration;
 
 use Pest\PHPStan\Type\Pest\PestFileDiscoverer;
 use PhpParser\Node;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
@@ -237,8 +238,8 @@ final readonly class PestTestRegistrationDiscoverer
 
         while ($expression instanceof MethodCall) {
             if ($expression->name instanceof Identifier && $expression->name->toString() === 'with') {
-                foreach ($expression->getArgs() as $argument) {
-                    if (! $argument->value instanceof String_) {
+                foreach ($expression->args as $argument) {
+                    if (! $argument instanceof Arg || $argument->unpack || ! $argument->value instanceof String_) {
                         continue;
                     }
 
@@ -262,8 +263,8 @@ final readonly class PestTestRegistrationDiscoverer
 
         while ($expression instanceof MethodCall) {
             if ($expression->name instanceof Identifier && mb_strtolower($expression->name->toString()) === 'depends') {
-                foreach ($expression->getArgs() as $argument) {
-                    if (! $argument->value instanceof String_) {
+                foreach ($expression->args as $argument) {
+                    if (! $argument instanceof Arg || $argument->unpack || ! $argument->value instanceof String_) {
                         continue;
                     }
 
