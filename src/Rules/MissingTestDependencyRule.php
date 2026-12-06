@@ -54,7 +54,7 @@ final class MissingTestDependencyRule implements Rule
                 continue;
             }
 
-            $testNames[$this->methodName($registration->name)] = true;
+            $testNames[Str::evaluable($registration->name)] = true;
         }
 
         $errors = [];
@@ -65,7 +65,7 @@ final class MissingTestDependencyRule implements Rule
             }
 
             foreach ($registration->dependencyReferences as $reference) {
-                if (isset($testNames[$this->methodName($reference->name)])) {
+                if (isset($testNames[Str::evaluable($reference->name)])) {
                     continue;
                 }
 
@@ -79,10 +79,5 @@ final class MissingTestDependencyRule implements Rule
         }
 
         return $errors;
-    }
-
-    private function methodName(string $description): string
-    {
-        return mb_strtolower(Str::evaluable($description));
     }
 }

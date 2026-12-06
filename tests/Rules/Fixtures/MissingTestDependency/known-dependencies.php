@@ -12,3 +12,8 @@ describe('billing', function (): void {
     test('sends receipt')->depends('stores receipt');
     test('missing nested target')->depends('creates invoice');
 });
+
+test('Creates ASCII account', function (): void {});
+test('requires exact ASCII case')->depends('creates ASCII account');
+test('Ä creates account', function (): void {});
+test('requires exact Unicode case')->depends('ä creates account');
