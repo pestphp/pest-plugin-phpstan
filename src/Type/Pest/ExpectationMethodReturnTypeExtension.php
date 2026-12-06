@@ -31,8 +31,11 @@ final class ExpectationMethodReturnTypeExtension implements DynamicMethodReturnT
 
     public function isMethodSupported(MethodReflection $methodReflection): bool
     {
-        return $methodReflection->getDeclaringClass()->getName() === MixinsExpectation::class
-            || ($methodReflection->getName() === 'json' && $methodReflection->getDeclaringClass()->getName() === Expectation::class);
+        if ($methodReflection->getDeclaringClass()->getName() === MixinsExpectation::class) {
+            return true;
+        }
+
+        return $methodReflection->getName() === 'json' && $methodReflection->getDeclaringClass()->getName() === Expectation::class;
     }
 
     public function getTypeFromMethodCall(

@@ -6,4 +6,5 @@ parameters:
             - tests/Fixtures/DatasetResolution/Dynamic
             - tests/Fixtures/DatasetResolution/ScopedOut
             - tests/Fixtures/DatasetResolution/IncompleteRegistration
+            - tests/Fixtures/DatasetResolution/CallableReferences
             - tests/Fixtures/DatasetResolution/NestedConfig

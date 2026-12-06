@@ -36,7 +36,7 @@ final class PestDatasetDiscoverer
     /** @var array<string, bool> */
     private array $directoryCompleteness = [];
 
-    /** @var array<string, array{definitions: list<PestDatasetDefinition>, complete: bool}> */
+    /** @var array<string, array<string, array{definitions: list<PestDatasetDefinition>, complete: bool}>> */
     private array $sourceCache = [];
 
     public function __construct(
@@ -107,7 +107,11 @@ final class PestDatasetDiscoverer
 
                 /** @var SplFileInfo $file */
                 foreach ($iterator as $file) {
-                    if (! $file->isFile() || $file->getExtension() !== 'php') {
+                    if (! $file->isFile()) {
+                        continue;
+                    }
+
+                    if ($file->getExtension() !== 'php') {
                         continue;
                     }
 
@@ -156,14 +160,14 @@ final class PestDatasetDiscoverer
      */
     private function discoverSource(string $sourceFile, string $testDirectory): array
     {
-        if (isset($this->sourceCache[$sourceFile])) {
-            return $this->sourceCache[$sourceFile];
+        if (isset($this->sourceCache[$testDirectory][$sourceFile])) {
+            return $this->sourceCache[$testDirectory][$sourceFile];
         }
 
         $parsed = $this->fileDiscoverer->parseFile($sourceFile);
 
         if ($parsed === null) {
-            return $this->sourceCache[$sourceFile] = ['definitions' => [], 'complete' => false];
+            return $this->sourceCache[$testDirectory][$sourceFile] = ['definitions' => [], 'complete' => false];
         }
 
         [$statements] = $parsed;
@@ -172,7 +176,7 @@ final class PestDatasetDiscoverer
 
         $this->discoverStatements($statements, $sourceFile, $testDirectory, false, $definitions, $complete);
 
-        return $this->sourceCache[$sourceFile] = [
+        return $this->sourceCache[$testDirectory][$sourceFile] = [
             'definitions' => $definitions,
             'complete' => $complete,
         ];
@@ -197,7 +201,27 @@ final class PestDatasetDiscoverer
                 continue;
             }
 
-            if ($statement instanceof Nop || $statement instanceof Declare_ || $statement instanceof Use_ || $statement instanceof GroupUse || $statement instanceof Function_ || $statement instanceof ClassLike) {
+            if ($statement instanceof Nop) {
+                continue;
+            }
+
+            if ($statement instanceof Declare_) {
+                continue;
+            }
+
+            if ($statement instanceof Use_) {
+                continue;
+            }
+
+            if ($statement instanceof GroupUse) {
+                continue;
+            }
+
+            if ($statement instanceof Function_) {
+                continue;
+            }
+
+            if ($statement instanceof ClassLike) {
                 continue;
             }
 
@@ -208,6 +232,12 @@ final class PestDatasetDiscoverer
             }
 
             $call = $this->rootFunctionCall($statement->expr);
+            if ($call instanceof FuncCall && $call->isFirstClassCallable()) {
+                $complete = false;
+
+                continue;
+            }
+
             $functionName = $call instanceof FuncCall ? $this->functionName($call, $inNamespace) : null;
 
             if ($functionName === 'dataset') {
