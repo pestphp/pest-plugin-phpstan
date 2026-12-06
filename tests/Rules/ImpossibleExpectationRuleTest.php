@@ -14,6 +14,18 @@ beforeAll(function (): void {
     RuleTestCase::$rule = RuleTestCase::resolveRule(ImpossibleExpectationRule::class);
 });
 
+test('method and property negation are not analyzed as positive assertions', function (): void {
+    $this->analyse([
+        __DIR__.'/data/expectation-negation.php',
+    ], [
+        [
+            'Calling toBeInt() on Expectation<string>; assertion is impossible.',
+            12,
+            'The expectation value is string, which can never satisfy toBeInt().',
+        ],
+    ]);
+});
+
 test('impossible expectations are reported', function (): void {
     $this->analyse([
         __DIR__.'/data/impossible-expectation.php',
@@ -349,6 +361,23 @@ test('higher order method calls are supported in impossible expectation analysis
             'Calling toBeInt() on Expectation<string>; assertion is impossible.',
             22,
             'The expectation value is string, which can never satisfy toBeInt().',
+        ],
+    ]);
+});
+
+test('instanceof diagnostics use the class argument independently of the message', function (): void {
+    $this->analyse([
+        __DIR__.'/data/impossible-expectation-instanceof-arguments.php',
+    ], [
+        [
+            'Calling toBeInstanceOf() on Expectation<stdClass>; assertion is impossible.',
+            6,
+            'The expectation value is stdClass, which can never satisfy toBeInstanceOf().',
+        ],
+        [
+            'Calling toBeInstanceOf() on Expectation<int>; assertion is impossible.',
+            9,
+            'The expectation value is int, which can never satisfy toBeInstanceOf().',
         ],
     ]);
 });

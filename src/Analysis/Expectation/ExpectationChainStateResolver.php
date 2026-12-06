@@ -7,6 +7,7 @@ namespace Pest\PHPStan\Analysis\Expectation;
 use Countable;
 use Pest\Expectation;
 use Pest\Expectations\HigherOrderExpectation;
+use Pest\Expectations\OppositeExpectation;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
@@ -20,7 +21,7 @@ final class ExpectationChainStateResolver
 
     private readonly ExpectationTypeNarrower $typeNarrower;
 
-    /** @var WeakMap<MethodCall, ExpectationChainState|null> */
+    /** @var WeakMap<MethodCall, WeakMap<Scope, ExpectationChainState|null>> */
     private readonly WeakMap $stateCache;
 
     public function __construct(
@@ -30,7 +31,7 @@ final class ExpectationChainStateResolver
         $this->matcherRegistry = $matcherRegistry ?? new ExpectationMatcherRegistry;
         $this->typeNarrower = $typeNarrower ?? new ExpectationTypeNarrower;
 
-        /** @var WeakMap<MethodCall, ExpectationChainState|null> $stateCache */
+        /** @var WeakMap<MethodCall, WeakMap<Scope, ExpectationChainState|null>> $stateCache */
         $stateCache = new WeakMap;
 
         $this->stateCache = $stateCache;
@@ -38,16 +39,30 @@ final class ExpectationChainStateResolver
 
     public function resolve(MethodCall $methodCall, Scope $scope): ?ExpectationChainState
     {
-        if ($this->stateCache->offsetExists($methodCall)) {
-            return $this->stateCache[$methodCall];
+        if (! $this->stateCache->offsetExists($methodCall)) {
+            /** @var WeakMap<Scope, ExpectationChainState|null> $scopeCache */
+            $scopeCache = new WeakMap;
+            $this->stateCache[$methodCall] = $scopeCache;
         }
 
-        return $this->stateCache[$methodCall] = $this->resolveState($methodCall, $scope);
+        $scopeCache = $this->stateCache[$methodCall];
+        if ($scopeCache->offsetExists($scope)) {
+            return $scopeCache[$scope];
+        }
+
+        return $scopeCache[$scope] = $this->resolveState($methodCall, $scope);
     }
 
     private function resolveState(MethodCall $methodCall, Scope $scope): ?ExpectationChainState
     {
         if (! $methodCall->name instanceof Identifier) {
+            return null;
+        }
+
+        if ($methodCall->var instanceof MethodCall
+            && $methodCall->var->name instanceof Identifier
+            && strcasecmp($methodCall->var->name->name, 'not') === 0
+            && new ObjectType(OppositeExpectation::class)->isSuperTypeOf($scope->getType($methodCall->var))->yes()) {
             return null;
         }
 

@@ -18,6 +18,8 @@ final class PestDiagnosticIdentifiers
 
     public const string REPEAT_INVALID_VALUE = 'pest.execution.invalidRepeatValue';
 
+    public const string FLAKY_INVALID_VALUE = 'pest.execution.invalidFlakyValue';
+
     public const string DESCRIBE_BEFORE_ALL_DISALLOWED = 'pest.lifecycle.beforeAllDisallowed';
 
     public const string DESCRIBE_AFTER_ALL_DISALLOWED = 'pest.lifecycle.afterAllDisallowed';

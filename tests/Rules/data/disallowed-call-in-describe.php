@@ -78,3 +78,13 @@ describe('outer group', function (): void {
         expect(true)->toBeTrue();
     });
 });
+
+describe('group with hook callables', function (): void {
+    $before = beforeAll(...);
+    $after = afterAll(...);
+
+    it('can create hook callables', function () use ($before, $after): void {
+        expect($before)->toBeInstanceOf(Closure::class);
+        expect($after)->toBeInstanceOf(Closure::class);
+    });
+});

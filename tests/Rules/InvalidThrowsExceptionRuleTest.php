@@ -47,3 +47,18 @@ test('invalid throws arguments are reported while messages are left alone', func
         ],
     ]);
 });
+
+test('throws diagnostics use the exception argument regardless of argument order', function (): void {
+    $this->analyse([
+        __DIR__.'/data/invalid-throws-exception-arguments.php',
+    ], [
+        [
+            'throws() expects a Throwable class, got stdClass.',
+            6,
+        ],
+        [
+            'throws() expects a Throwable class, got stdClass.',
+            7,
+        ],
+    ]);
+});

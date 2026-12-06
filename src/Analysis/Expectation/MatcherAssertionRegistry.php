@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pest\PHPStan\Analysis\Expectation;
 
+use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\MethodCall;
 use PHPStan\Analyser\Scope;
 use PHPStan\Type\Accessory\AccessoryArrayListType;
@@ -60,6 +61,8 @@ final class MatcherAssertionRegistry
 
     public const string RESOURCE = 'resource';
 
+    public const string MEMBERSHIP = 'membership';
+
     /** @var array<string, string> */
     private const array METHOD_ASSERTIONS = [
         'toBeString' => self::STRING,
@@ -78,6 +81,7 @@ final class MatcherAssertionRegistry
         'toBeScalar' => self::SCALAR,
         'toBeInstanceOf' => self::INSTANCE_OF,
         'toBeResource' => self::RESOURCE,
+        'toBeIn' => self::MEMBERSHIP,
     ];
 
     /** @var array<string, Type> */
@@ -93,6 +97,10 @@ final class MatcherAssertionRegistry
         $assertion = $this->assertionFor($methodName);
         if ($assertion === null) {
             return null;
+        }
+
+        if ($assertion === self::MEMBERSHIP) {
+            return $this->resolveMembership($methodCall, $scope);
         }
 
         if ($assertion !== self::INSTANCE_OF && isset($this->staticAssertedTypeCache[$assertion])) {
@@ -146,15 +154,66 @@ final class MatcherAssertionRegistry
         return $assertedType;
     }
 
+    private function resolveMembership(MethodCall $methodCall, Scope $scope): ?Type
+    {
+        if ($methodCall->isFirstClassCallable()) {
+            return null;
+        }
+
+        foreach ($methodCall->getArgs() as $index => $argument) {
+            if ($argument->unpack) {
+                return null;
+            }
+
+            if ($argument->name?->toString() !== 'values' && ($index !== 0 || $argument->name !== null)) {
+                continue;
+            }
+
+            if (! $argument->value instanceof Array_ || $argument->value->items === []) {
+                return null;
+            }
+
+            $values = [];
+
+            foreach ($argument->value->items as $item) {
+                if ($item->key !== null || $item->unpack || $item->byRef) {
+                    return null;
+                }
+
+                $type = $scope->getType($item->value);
+                if (! $type->isNull()->yes() && (! $type->isConstantScalarValue()->yes() || count($type->getConstantScalarTypes()) !== 1 || ! $type->isFloat()->no())) {
+                    return null;
+                }
+
+                $values[] = $type;
+            }
+
+            return TypeCombinator::union(...$values);
+        }
+
+        return null;
+    }
+
     private function resolveToBeInstanceOf(MethodCall $methodCall, Scope $scope): Type
     {
-        $args = $methodCall->getArgs();
+        $classArgument = null;
+        foreach ($methodCall->getArgs() as $index => $argument) {
+            if ($argument->unpack) {
+                continue;
+            }
 
-        if ($args === []) {
+            if ($argument->name?->toString() === 'class' || ($index === 0 && $argument->name === null)) {
+                $classArgument = $argument;
+
+                break;
+            }
+        }
+
+        if ($classArgument === null) {
             return new ObjectWithoutClassType;
         }
 
-        $classType = $scope->getType($args[0]->value);
+        $classType = $scope->getType($classArgument->value);
         $classNames = $classType->getConstantStrings();
 
         if ($classNames !== []) {

@@ -243,3 +243,15 @@ test('every redundant matcher combination is reported without false positives', 
         ],
     ]);
 });
+
+test('method and property negation do not trigger positive redundancy diagnostics', function (): void {
+    $this->analyse([
+        __DIR__.'/data/expectation-negation.php',
+    ], [
+        [
+            'Calling toBeString() on Expectation<string>; assertion is redundant.',
+            13,
+            'The expectation value is already guaranteed to satisfy toBeString().',
+        ],
+    ]);
+});

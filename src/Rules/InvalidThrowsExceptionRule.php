@@ -49,17 +49,17 @@ final class InvalidThrowsExceptionRule implements Rule
             return [];
         }
 
-        $args = $node->getArgs();
-        if ($args === []) {
+        $exception = $this->findExceptionArgument($node);
+        if (! $exception instanceof Expr) {
             return [];
         }
 
-        $className = $this->extractClassName($args[0]->value);
+        $className = $this->extractClassName($exception);
         if ($className === null) {
             return [];
         }
 
-        if ($args[0]->value instanceof String_
+        if ($exception instanceof String_
             && ! str_contains($className, '\\')
             && ! $this->reflectionProvider->hasClass($className)) {
             return [];
@@ -87,6 +87,21 @@ final class InvalidThrowsExceptionRule implements Rule
         }
 
         return [];
+    }
+
+    private function findExceptionArgument(MethodCall $node): ?Expr
+    {
+        foreach ($node->getArgs() as $index => $argument) {
+            if ($argument->unpack) {
+                continue;
+            }
+
+            if ($argument->name?->toString() === 'exception' || ($index === 0 && $argument->name === null)) {
+                return $argument->value;
+            }
+        }
+
+        return null;
     }
 
     private function extractClassName(Expr $expr): ?string

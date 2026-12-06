@@ -114,7 +114,7 @@ final readonly class PestTestRegistrationDiscoverer
             $call = $this->rootFunctionCall($statement->expr);
             $functionName = $call instanceof FuncCall ? $this->pestFunctionName($call, $inNamespace, $importedFunctionNames, $declaredFunctionNames) : null;
 
-            if (! $call instanceof FuncCall || $functionName === null) {
+            if (! $call instanceof FuncCall || $call->isFirstClassCallable() || $functionName === null) {
                 if ($call instanceof FuncCall && $this->isPestLikeFunctionName($call)) {
                     $this->markUnknown($filePath, $call, $registrations, $isComplete);
                 } else {

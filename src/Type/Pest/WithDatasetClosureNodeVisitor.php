@@ -22,7 +22,7 @@ final class WithDatasetClosureNodeVisitor extends NodeVisitorAbstract
 
     public function enterNode(Node $node): ?Node
     {
-        if (! $node instanceof MethodCall) {
+        if (! $node instanceof MethodCall || $node->isFirstClassCallable()) {
             return null;
         }
 
@@ -83,6 +83,6 @@ final class WithDatasetClosureNodeVisitor extends NodeVisitorAbstract
             return false;
         }
 
-        return in_array($root->name->getLast(), self::PEST_TEST_FUNCTIONS, true);
+        return ! $root->name->isRelative() && in_array($root->name->toString(), self::PEST_TEST_FUNCTIONS, true);
     }
 }

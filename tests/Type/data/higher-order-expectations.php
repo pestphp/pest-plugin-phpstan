@@ -20,6 +20,12 @@ function testPropertyAccessOnExpectation(): void
     assertType('Pest\Expectations\HigherOrderExpectation<Pest\Expectation<Tests\Type\Fixtures\Post>, string>', $result);
 }
 
+function testJsonOnHigherOrderProperty(): void
+{
+    $result = expect(new Post)->title->json();
+    assertType('Pest\Expectations\HigherOrderExpectation<Pest\Expectation<Tests\Type\Fixtures\Post>, array<int|string, mixed>|bool|float|int|string|null>', $result);
+}
+
 function testNestedPropertyAccess(): void
 {
     $post = new Post;
