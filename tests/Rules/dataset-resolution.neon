@@ -1,0 +1,9 @@
+parameters:
+    pest:
+        configPaths:
+            - tests/Fixtures/DatasetResolution/Positive
+            - tests/Fixtures/DatasetResolution/Missing
+            - tests/Fixtures/DatasetResolution/Dynamic
+            - tests/Fixtures/DatasetResolution/ScopedOut
+            - tests/Fixtures/DatasetResolution/IncompleteRegistration
+            - tests/Fixtures/DatasetResolution/NestedConfig

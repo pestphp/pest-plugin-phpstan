@@ -25,10 +25,23 @@ services:
         class: Pest\PHPStan\Analysis\Registration\PestTestRegistrationDiscoverer
 
     -
+        class: Pest\PHPStan\Analysis\Registration\PestDatasetDiscoverer
+
+    -
+        class: Pest\PHPStan\Rules\MissingDatasetRule
+        tags:
+            - phpstan.rules.rule
+
+    -
         class: Pest\PHPStan\Type\Pest\PestConfigReader
 
     -
         class: Pest\PHPStan\Type\Pest\PestConfigResultCacheMetaExtension
+        tags:
+            - phpstan.resultCacheMetaExtension
+
+    -
+        class: Pest\PHPStan\Type\Pest\PestDatasetResultCacheMetaExtension
         tags:
             - phpstan.resultCacheMetaExtension
 

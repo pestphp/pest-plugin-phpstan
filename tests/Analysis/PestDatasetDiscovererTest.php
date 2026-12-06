@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+use Pest\PHPStan\Analysis\Registration\PestDatasetDefinition;
+use Pest\PHPStan\Analysis\Registration\PestDatasetDiscoverer;
+use Pest\PHPStan\Type\Pest\PestFileDiscoverer;
+use Pest\Repositories\DatasetsRepository;
+use Pest\Support\DatasetInfo;
+
+test('matches Pest runtime scope resolution for root and nested datasets', function (): void {
+    $testDirectory = dirname(__DIR__, 2).'/tests/Fixtures/DatasetResolution/Positive';
+    $testFile = $testDirectory.'/Feature/Nested/ResolvedFixture.php';
+    $discoverer = new PestDatasetDiscoverer(new PestFileDiscoverer([$testDirectory], '', [$testDirectory]));
+    $result = $discoverer->discover($testFile);
+    $scopes = array_map(static fn (PestDatasetDefinition $definition): string => $definition->scope, $result->definitions);
+    sort($scopes);
+    $runtimeScopes = [];
+
+    foreach ($result->definitions as $definition) {
+        if (basename($definition->filePath) === 'Pest.php') {
+            continue;
+        }
+
+        require_once $definition->filePath;
+
+        $runtimeScopes[] = DatasetInfo::scope($definition->filePath);
+        $resolved = DatasetsRepository::resolve([$definition->name], $testFile);
+
+        expect($resolved)->not->toBeNull();
+    }
+
+    sort($runtimeScopes);
+
+    expect($result->complete)->toBeTrue()
+        ->and($scopes)->toBe([
+            $testDirectory,
+            $testDirectory,
+            $testDirectory.'/Feature',
+            $testDirectory.'/Feature',
+        ])
+        ->and($runtimeScopes)->toBe([
+            $testDirectory,
+            $testDirectory.'/Feature',
+            $testDirectory.'/Feature',
+        ]);
+});
