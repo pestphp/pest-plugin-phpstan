@@ -49,6 +49,7 @@ final class DisallowedCallInDescribeRule implements Rule
         $forbiddenCalls = ClosureBodyNodeFinder::find(
             $closure,
             static fn (Node $node): bool => $node instanceof FuncCall
+                && ! $node->isFirstClassCallable()
                 && $node->name instanceof Name
                 && isset(self::FORBIDDEN_FUNCTIONS[$node->name->toString()]),
         );

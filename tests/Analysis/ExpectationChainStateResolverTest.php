@@ -31,6 +31,21 @@ test('it resolves each node from its own scope', function (): void {
         ->and($stringState->originalValueType->describe(VerbosityLevel::typeOnly()))->toBe('string');
 });
 
+test('it resolves the same node separately for each scope', function (): void {
+    $resolver = new ExpectationChainStateResolver;
+    $call = expectationEachCall();
+    $intScope = scopeReturningExpectationOf(new IntegerType, fn (string $class): Scope => $this->createStub($class));
+    $stringScope = scopeReturningExpectationOf(new StringType, fn (string $class): Scope => $this->createStub($class));
+
+    $intState = $resolver->resolve($call, $intScope);
+    $stringState = $resolver->resolve($call, $stringScope);
+
+    expect($intState)->not->toBeNull()
+        ->and($stringState)->not->toBeNull()
+        ->and($intState->originalValueType->describe(VerbosityLevel::typeOnly()))->toBe('int')
+        ->and($stringState->originalValueType->describe(VerbosityLevel::typeOnly()))->toBe('string');
+});
+
 test('it evicts cache entries when their node is freed', function (): void {
     $resolver = new ExpectationChainStateResolver;
     $cache = cacheOf($resolver);
