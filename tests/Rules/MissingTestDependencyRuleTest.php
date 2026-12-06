@@ -18,6 +18,14 @@ test('reports dependencies outside the test name and describe scope', function (
             'A test named [`billing` → creates invoice] does not exist.',
             13,
         ],
+        [
+            'A test named [creates ASCII account] does not exist.',
+            17,
+        ],
+        [
+            'A test named [ä creates account] does not exist.',
+            19,
+        ],
     ]);
 });
 
