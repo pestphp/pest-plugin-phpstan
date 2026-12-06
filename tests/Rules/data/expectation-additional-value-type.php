@@ -24,3 +24,13 @@ it('iterable and string-only matchers on compatible values', function (): void {
     expect('123')->toBeDigits();
     expect('hello')->toMatch('/^he/');
 });
+
+it('toBeDigits accepts stringable values', function (): void {
+    expect(new class implements Stringable
+    {
+        public function __toString(): string
+        {
+            return '123';
+        }
+    })->toBeDigits();
+});

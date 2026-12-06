@@ -22,7 +22,6 @@ final class MatcherRequirementRegistry
         'toBeLowercase' => self::STRING,
         'toBeAlphaNumeric' => self::STRING,
         'toBeAlpha' => self::STRING,
-        'toBeDigits' => self::STRING,
         'toBeSnakeCase' => self::STRING,
         'toBeKebabCase' => self::STRING,
         'toBeCamelCase' => self::STRING,
