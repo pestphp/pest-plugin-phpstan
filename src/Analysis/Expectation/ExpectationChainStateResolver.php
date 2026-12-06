@@ -7,6 +7,7 @@ namespace Pest\PHPStan\Analysis\Expectation;
 use Countable;
 use Pest\Expectation;
 use Pest\Expectations\HigherOrderExpectation;
+use Pest\Expectations\OppositeExpectation;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
@@ -55,6 +56,13 @@ final class ExpectationChainStateResolver
     private function resolveState(MethodCall $methodCall, Scope $scope): ?ExpectationChainState
     {
         if (! $methodCall->name instanceof Identifier) {
+            return null;
+        }
+
+        if ($methodCall->var instanceof MethodCall
+            && $methodCall->var->name instanceof Identifier
+            && strcasecmp($methodCall->var->name->name, 'not') === 0
+            && new ObjectType(OppositeExpectation::class)->isSuperTypeOf($scope->getType($methodCall->var))->yes()) {
             return null;
         }
 
