@@ -8,6 +8,8 @@ final class PestDiagnosticIdentifiers
 {
     public const string TEST_DUPLICATE_DESCRIPTION = 'pest.test.duplicateDescription';
 
+    public const string TEST_DEPENDENCY_NOT_FOUND = 'pest.test.dependencyNotFound';
+
     public const string DATASET_NOT_FOUND = 'pest.dataset.notFound';
 
     public const string DATASET_DUPLICATE_DEFINITION = 'pest.dataset.duplicateDefinition';
