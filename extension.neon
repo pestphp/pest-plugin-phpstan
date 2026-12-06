@@ -25,6 +25,11 @@ services:
         class: Pest\PHPStan\Type\Pest\PestConfigReader
 
     -
+        class: Pest\PHPStan\Type\Pest\PestConfigResultCacheMetaExtension
+        tags:
+            - phpstan.resultCacheMetaExtension
+
+    -
         class: Pest\PHPStan\Analysis\Expectation\ExpectationMatcherRegistry
 
     -
