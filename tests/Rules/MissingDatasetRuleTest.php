@@ -70,7 +70,7 @@ test('does not report missing names when a dataset source is conditional', funct
 
 test('does not report missing names when a dataset source contains a callable reference', function (): void {
     $this->analyse([
-        __DIR__.'/Fixtures/DatasetResolution/IncompleteCallable/MissingFixture.php',
+        __DIR__.'/../Fixtures/DatasetResolution/CallableReferences/MissingFixture.php',
     ], []);
 });
 
