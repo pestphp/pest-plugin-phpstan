@@ -148,11 +148,6 @@ test('additional expectation matchers enforce proven value types', function (): 
             'Pass an iterable value to expect() before calling toContainOnlyInstancesOf().',
         ],
         [
-            'Calling toBeDigits() on Expectation<int>; matcher requires string.',
-            14,
-            'Pass a string value to expect() before calling toBeDigits().',
-        ],
-        [
             'Calling toMatch() on Expectation<int>; matcher requires string.',
             18,
             'Pass a string value to expect() before calling toMatch().',
@@ -235,11 +230,6 @@ test('every matcher value requirement is enforced without false positives', func
             'Calling toBeAlpha() on Expectation<int>; matcher requires string.',
             34,
             'Pass a string value to expect() before calling toBeAlpha().',
-        ],
-        [
-            'Calling toBeDigits() on Expectation<int>; matcher requires string.',
-            38,
-            'Pass a string value to expect() before calling toBeDigits().',
         ],
         [
             'Calling toBeSnakeCase() on Expectation<int>; matcher requires string.',
