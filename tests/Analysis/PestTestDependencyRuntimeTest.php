@@ -42,9 +42,9 @@ it('does not interpret callable references as dataset or dependency arguments', 
     $result = $discoverer->discover($filePath);
 
     expect($result->registrations)->toHaveCount(5)
-        ->and($result->registrations[1]->datasetReferences)->toBe([])
+        ->and($result->registrations[1]->datasetReferences)->toBeEmpty()
         ->and($result->registrations[1]->hasDatasetProvider)->toBeFalse()
-        ->and($result->registrations[2]->dependencyReferences)->toBe([])
-        ->and($result->registrations[3]->datasetReferences)->toBe([])
-        ->and($result->registrations[4]->dependencyReferences)->toBe([]);
+        ->and($result->registrations[2]->dependencyReferences)->toBeEmpty()
+        ->and($result->registrations[3]->datasetReferences)->toBeEmpty()
+        ->and($result->registrations[4]->dependencyReferences)->toBeEmpty();
 });
