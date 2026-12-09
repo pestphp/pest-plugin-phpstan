@@ -111,6 +111,55 @@ test('default discovery still searches the project root', function () use ($fixt
     expect($instance->isPestConfigFile($outside.'/Pest.php'))->toBeTrue();
 });
 
+$temporaryProject = static function (array $pestFiles): string {
+    $root = sys_get_temp_dir().'/pest-discovery-project-'.bin2hex(random_bytes(16));
+
+    foreach ($pestFiles as $pestFile) {
+        mkdir(dirname($root.'/'.$pestFile), 0700, true);
+        file_put_contents($root.'/'.$pestFile, '<?php');
+    }
+
+    return (string) realpath($root);
+};
+
+$removeDirectory = static function (string $directory): void {
+    $files = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST,
+    );
+
+    foreach ($files as $file) {
+        $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+    }
+
+    rmdir($directory);
+};
+
+test('default discovery does not search the PHPStan temporary directory', function () use ($temporaryProject, $removeDirectory): void {
+    $root = $temporaryProject(['tests/Pest.php', 'tmp/phpstan/cache/Pest.php']);
+
+    try {
+        $instance = new PestFileDiscoverer([$root.'/tests'], $root, null, $root.'/tmp/phpstan');
+
+        expect($instance->discoverPestFiles())->toBe([$root.'/tests/Pest.php'])
+            ->and(new PestFileDiscoverer([$root.'/tests'], $root)->isPestConfigFile($root.'/tmp/phpstan/cache/Pest.php'))->toBeTrue();
+    } finally {
+        $removeDirectory($root);
+    }
+});
+
+test('default discovery searches the project root around the analysis paths in the same order', function () use ($temporaryProject, $removeDirectory): void {
+    $root = $temporaryProject(['b/Pest.php', 'a/Pest.php']);
+
+    try {
+        $instance = new PestFileDiscoverer([$root.'/b', $root], $root);
+
+        expect($instance->discoverPestFiles())->toBe([$root.'/b/Pest.php', $root.'/a/Pest.php']);
+    } finally {
+        $removeDirectory($root);
+    }
+});
+
 test('PHPStan passes explicit configuration paths to the discovery service', function () use ($fixtureDir): void {
     $dir = $fixtureDir('pesthook-scope');
     $outside = $fixtureDir('pestconfig-matrix');

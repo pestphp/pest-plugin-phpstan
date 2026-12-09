@@ -31,11 +31,13 @@ final class PestFileDiscoverer
     /**
      * @param  string[]  $scanPaths  PHPStan's configured analysis paths
      * @param  string[]|null  $configPaths  Explicit paths for Pest.php discovery, or null to use analysis paths and the project root
+     * @param  string  $tmpDir  PHPStan's temporary directory, which discovery does not search
      */
     public function __construct(
         private readonly array $scanPaths,
         private readonly string $rootDir = '',
         private readonly ?array $configPaths = null,
+        private readonly string $tmpDir = '',
     ) {
         $this->parser = (new ParserFactory)->createForNewestSupportedVersion();
     }
@@ -57,6 +59,13 @@ final class PestFileDiscoverer
             $scanPaths[] = $this->rootDir;
         }
 
+        $skippedDirectories = [];
+        $tmpDir = $this->tmpDir === '' ? false : realpath($this->tmpDir);
+
+        if ($tmpDir !== false) {
+            $skippedDirectories[$tmpDir] = true;
+        }
+
         foreach ($scanPaths as $scanPath) {
             $realPath = realpath($scanPath);
             if ($realPath === false) {
@@ -64,8 +73,15 @@ final class PestFileDiscoverer
             }
 
             $dir = is_file($realPath) ? dirname($realPath) : $realPath;
-            $this->findPestFilesInDirectory($dir, $files);
+
+            if (isset($skippedDirectories[$dir])) {
+                continue;
+            }
+
+            $this->findPestFilesInDirectory($dir, $files, $skippedDirectories);
             $this->findPestFilesInAncestors($dir, $files);
+
+            $skippedDirectories[$dir] = true;
         }
 
         return $this->discoveredPestFiles = array_values(array_unique($files));
@@ -260,14 +276,16 @@ final class PestFileDiscoverer
 
     /**
      * @param  string[]  $results
+     * @param  array<string, true>  $skippedDirectories
      */
-    private function findPestFilesInDirectory(string $directory, array &$results): void
+    private function findPestFilesInDirectory(string $directory, array &$results, array $skippedDirectories = []): void
     {
         try {
             $directoryIterator = new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS);
             $filterIterator = new RecursiveCallbackFilterIterator(
                 $directoryIterator,
-                static fn (SplFileInfo $current, string $key, RecursiveDirectoryIterator $iterator): bool => ! $current->isDir() || ! in_array($current->getFilename(), ['vendor', 'node_modules', '.git'], true),
+                static fn (SplFileInfo $current, string $key, RecursiveDirectoryIterator $iterator): bool => ! $current->isDir()
+                    || (! in_array($current->getFilename(), ['vendor', 'node_modules', '.git'], true) && ! isset($skippedDirectories[$current->getPathname()])),
             );
             $iterator = new RecursiveIteratorIterator($filterIterator, RecursiveIteratorIterator::LEAVES_ONLY, RecursiveIteratorIterator::CATCH_GET_CHILD);
         } catch (UnexpectedValueException) {
