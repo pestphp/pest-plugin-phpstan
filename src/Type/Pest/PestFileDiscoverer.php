@@ -110,6 +110,23 @@ final class PestFileDiscoverer
         return str_replace('\\', '/', $path);
     }
 
+    public function relativeToRootDir(string $path): string
+    {
+        $normalizedPath = $this->normalizePath($path);
+
+        if ($this->rootDir === '') {
+            return $normalizedPath;
+        }
+
+        $normalizedRootDir = mb_rtrim($this->normalizePath($this->rootDir), '/').'/';
+
+        if (! str_starts_with($normalizedPath, $normalizedRootDir)) {
+            return $normalizedPath;
+        }
+
+        return mb_substr($normalizedPath, mb_strlen($normalizedRootDir));
+    }
+
     public function isPestConfigFile(string $filePath): bool
     {
         $normalizedFile = $this->normalizePath($filePath);

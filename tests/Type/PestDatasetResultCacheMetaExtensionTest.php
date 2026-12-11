@@ -41,3 +41,37 @@ test('dataset file changes additions and removals invalidate the result cache', 
         rmdir($directory);
     }
 });
+
+test('the dataset result cache metadata does not depend on where the project is checked out', function (): void {
+    $parent = sys_get_temp_dir().'/pest-dataset-cache-'.bin2hex(random_bytes(8));
+    $hashes = [];
+
+    try {
+        foreach (['first', 'second'] as $checkout) {
+            $root = $parent.'/'.$checkout;
+            mkdir($root.'/tests/Datasets', 0700, true);
+            file_put_contents($root.'/composer.json', '{}');
+            file_put_contents($root.'/tests/Pest.php', '<?php');
+            file_put_contents($root.'/tests/Datasets/Numbers.php', "<?php dataset('numbers', [1]);");
+
+            $hashes[] = new PestDatasetResultCacheMetaExtension(new PestFileDiscoverer([$root.'/tests'], $root))->getHash();
+        }
+
+        expect($hashes[0])->toBe($hashes[1]);
+    } finally {
+        $files = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($parent, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
+        );
+
+        foreach ($files as $file) {
+            if ($file->isDir()) {
+                rmdir($file->getPathname());
+            } else {
+                unlink($file->getPathname());
+            }
+        }
+
+        rmdir($parent);
+    }
+});

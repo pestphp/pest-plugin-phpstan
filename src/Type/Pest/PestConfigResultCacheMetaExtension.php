@@ -25,7 +25,7 @@ final class PestConfigResultCacheMetaExtension implements ResultCacheMetaExtensi
         $dependencies = [];
 
         foreach ($files as $file) {
-            $dependencies[] = $file;
+            $dependencies[] = $this->fileDiscoverer->relativeToRootDir($file);
             $fileHash = hash_file('sha256', $file);
             $dependencies[] = $fileHash === false ? 'unreadable' : $fileHash;
         }
