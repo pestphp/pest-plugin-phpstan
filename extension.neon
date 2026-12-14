@@ -20,6 +20,7 @@ services:
             scanPaths: %paths%
             rootDir: %currentWorkingDirectory%
             configPaths: %pest.configPaths%
+            tmpDir: %tmpDir%
 
     -
         class: Pest\PHPStan\Analysis\Registration\PestTestRegistrationDiscoverer
