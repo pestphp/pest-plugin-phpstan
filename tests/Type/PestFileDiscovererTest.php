@@ -148,6 +148,38 @@ test('default discovery does not search the PHPStan temporary directory', functi
     }
 });
 
+test('default discovery searches analysis paths that are or lie inside the PHPStan temporary directory', function () use ($temporaryProject, $removeDirectory): void {
+    $root = $temporaryProject(['tests/Pest.php', 'tmp/phpstan/Pest.php', 'tmp/phpstan/cache/Pest.php']);
+
+    try {
+        $tmpDir = $root.'/tmp/phpstan';
+
+        expect(new PestFileDiscoverer([$tmpDir], $root, null, $tmpDir)->discoverPestFiles())
+            ->toEqualCanonicalizing([$tmpDir.'/Pest.php', $tmpDir.'/cache/Pest.php', $root.'/tests/Pest.php'])
+            ->and(new PestFileDiscoverer([$tmpDir.'/cache'], $root, null, $tmpDir)->discoverPestFiles())
+            ->toBe([$tmpDir.'/cache/Pest.php', $tmpDir.'/Pest.php', $root.'/tests/Pest.php']);
+    } finally {
+        $removeDirectory($root);
+    }
+});
+
+test('explicit configuration paths search the PHPStan temporary directory', function () use ($temporaryProject, $removeDirectory): void {
+    $root = $temporaryProject(['tests/Pest.php', 'tmp/phpstan/cache/Pest.php']);
+
+    try {
+        $tmpDir = $root.'/tmp/phpstan';
+
+        expect(new PestFileDiscoverer([], $root, [$tmpDir], $tmpDir)->discoverPestFiles())
+            ->toBe([$tmpDir.'/cache/Pest.php'])
+            ->and(new PestFileDiscoverer([], $root, [$tmpDir.'/cache'], $tmpDir)->discoverPestFiles())
+            ->toBe([$tmpDir.'/cache/Pest.php'])
+            ->and(new PestFileDiscoverer([], $root, [$root], $tmpDir)->discoverPestFiles())
+            ->toEqualCanonicalizing([$root.'/tests/Pest.php', $tmpDir.'/cache/Pest.php']);
+    } finally {
+        $removeDirectory($root);
+    }
+});
+
 test('default discovery searches the project root around the analysis paths in the same order', function () use ($temporaryProject, $removeDirectory): void {
     $root = $temporaryProject(['b/Pest.php', 'a/Pest.php']);
 

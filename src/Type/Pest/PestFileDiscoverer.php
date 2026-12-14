@@ -31,7 +31,7 @@ final class PestFileDiscoverer
     /**
      * @param  string[]  $scanPaths  PHPStan's configured analysis paths
      * @param  string[]|null  $configPaths  Explicit paths for Pest.php discovery, or null to use analysis paths and the project root
-     * @param  string  $tmpDir  PHPStan's temporary directory, which discovery does not search
+     * @param  string  $tmpDir  PHPStan's temporary directory, which default discovery does not descend into
      */
     public function __construct(
         private readonly array $scanPaths,
@@ -60,11 +60,13 @@ final class PestFileDiscoverer
         }
 
         $skippedDirectories = [];
-        $tmpDir = $this->tmpDir === '' ? false : realpath($this->tmpDir);
+        $tmpDir = $this->configPaths !== null || $this->tmpDir === '' ? false : realpath($this->tmpDir);
 
         if ($tmpDir !== false) {
             $skippedDirectories[$tmpDir] = true;
         }
+
+        $searchedDirectories = [];
 
         foreach ($scanPaths as $scanPath) {
             $realPath = realpath($scanPath);
@@ -74,13 +76,14 @@ final class PestFileDiscoverer
 
             $dir = is_file($realPath) ? dirname($realPath) : $realPath;
 
-            if (isset($skippedDirectories[$dir])) {
+            if (isset($searchedDirectories[$dir])) {
                 continue;
             }
 
             $this->findPestFilesInDirectory($dir, $files, $skippedDirectories);
             $this->findPestFilesInAncestors($dir, $files);
 
+            $searchedDirectories[$dir] = true;
             $skippedDirectories[$dir] = true;
         }
 
