@@ -19,13 +19,10 @@ final class PestConfigResultCacheMetaExtension implements ResultCacheMetaExtensi
 
     public function getHash(): string
     {
-        $files = $this->fileDiscoverer->discoverPestFiles();
-        sort($files);
-
         $dependencies = [];
 
-        foreach ($files as $file) {
-            $dependencies[] = $this->fileDiscoverer->relativeToRootDir($file);
+        foreach ($this->fileDiscoverer->sortByRelativePath($this->fileDiscoverer->discoverPestFiles()) as $relativePath => $file) {
+            $dependencies[] = $relativePath;
             $fileHash = hash_file('sha256', $file);
             $dependencies[] = $fileHash === false ? 'unreadable' : $fileHash;
         }

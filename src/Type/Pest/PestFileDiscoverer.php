@@ -127,6 +127,23 @@ final class PestFileDiscoverer
         return mb_substr($normalizedPath, mb_strlen($normalizedRootDir));
     }
 
+    /**
+     * @param  string[]  $files
+     * @return array<string, string>
+     */
+    public function sortByRelativePath(array $files): array
+    {
+        $sorted = [];
+
+        foreach ($files as $file) {
+            $sorted[$this->relativeToRootDir($file)] = $file;
+        }
+
+        ksort($sorted, SORT_STRING);
+
+        return $sorted;
+    }
+
     public function isPestConfigFile(string $filePath): bool
     {
         $normalizedFile = $this->normalizePath($filePath);

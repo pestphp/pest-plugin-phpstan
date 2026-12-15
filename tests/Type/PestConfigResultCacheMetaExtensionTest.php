@@ -85,3 +85,39 @@ test('the result cache metadata does not depend on where the project is checked 
         rmdir($parent);
     }
 });
+
+test('the result cache metadata ordering does not depend on where the project is checked out', function (): void {
+    $parent = sys_get_temp_dir().'/pest-config-cache-'.bin2hex(random_bytes(16));
+    $hashes = [];
+
+    try {
+        mkdir($parent.'/shared', 0700, true);
+        file_put_contents($parent.'/shared/Pest.php', '<?php uses(SharedCase::class);');
+
+        foreach (['a', 'z'] as $checkout) {
+            $root = $parent.'/'.$checkout;
+            mkdir($root.'/tests', 0700, true);
+            file_put_contents($root.'/composer.json', '{}');
+            file_put_contents($root.'/tests/Pest.php', '<?php uses(FeatureCase::class)->in("Feature");');
+
+            $hashes[] = new PestConfigResultCacheMetaExtension(new PestFileDiscoverer([$root.'/tests', $parent.'/shared'], $root))->getHash();
+        }
+
+        expect($hashes[0])->toBe($hashes[1]);
+    } finally {
+        $files = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($parent, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
+        );
+
+        foreach ($files as $file) {
+            if ($file->isDir()) {
+                rmdir($file->getPathname());
+            } else {
+                unlink($file->getPathname());
+            }
+        }
+
+        rmdir($parent);
+    }
+});

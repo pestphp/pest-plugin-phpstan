@@ -21,8 +21,8 @@ final class PestDatasetResultCacheMetaExtension implements ResultCacheMetaExtens
     {
         $dependencies = [];
 
-        foreach ($this->fileDiscoverer->discoverDatasetFiles() as $file) {
-            $dependencies[] = $this->fileDiscoverer->relativeToRootDir($file);
+        foreach ($this->fileDiscoverer->sortByRelativePath($this->fileDiscoverer->discoverDatasetFiles()) as $relativePath => $file) {
+            $dependencies[] = $relativePath;
             $fileHash = hash_file('sha256', $file);
             $dependencies[] = $fileHash === false ? 'unreadable' : $fileHash;
         }
